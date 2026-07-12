@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<title>AR Stability Test — WebXR Tracking Diagnostic</title>
+<title>AR Health Analyzer — WebXR Tracking Diagnostic</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -12,10 +12,10 @@
   <main id="landing" class="screen">
     <div class="landing-inner">
       <div class="eyebrow">WebXR Tracking Diagnostic</div>
-      <h1>AR Stability Test</h1>
+      <h1>AR Health Analyzer</h1>
       <p class="lede">
-        Measure hit-test noise, stabilization quality, and anchor support
-        on this device — then compare the numbers against another phone.
+        Doesn't just say "Searching" — explains why. Live root-cause diagnostics
+        for hit-test noise, plane detection, lighting, drift, and overall AR health.
       </p>
 
       <ul id="capabilityList" class="capability-list">
@@ -28,6 +28,11 @@
           <span class="dot" data-dot="ar"></span>
           <span class="cap-label">Immersive AR session</span>
           <span class="cap-value" data-value="ar">Checking…</span>
+        </li>
+        <li data-check="camera">
+          <span class="dot" data-dot="camera"></span>
+          <span class="cap-label">Camera permission</span>
+          <span class="cap-value" data-value="camera">Checking…</span>
         </li>
         <li data-check="hitTest">
           <span class="dot" data-dot="hitTest"></span>
@@ -56,7 +61,6 @@
   </main>
 
   <!-- ===================== AR DOM OVERLAY ===================== -->
-  <!-- This entire block becomes the WebXR dom-overlay root during the AR session. -->
   <div id="arOverlay" class="ar-overlay hidden">
 
     <!-- top status strip -->
@@ -68,44 +72,141 @@
       <div class="mode-pill" id="modePill">HIT-TEST</div>
     </div>
 
-    <!-- collapsible debug panel -->
-    <div id="debugPanel" class="debug-panel">
-      <div class="debug-header" id="debugToggle">
-        <span>DIAGNOSTICS</span>
-        <span id="debugCaret">▾</span>
+    <!-- WHY banner: always-visible root-cause explanation -->
+    <div class="why-banner" id="whyBanner">
+      <span class="why-icon">⚠</span>
+      <span id="whyText">Initializing camera…</span>
+    </div>
+
+    <!-- bottom health sheet -->
+    <div id="healthSheet" class="health-sheet collapsed">
+
+      <div class="sheet-handle" id="sheetToggle">
+        <div class="handle-bar"></div>
+        <div class="health-score-row">
+          <div class="health-score" id="healthScoreBadge">
+            <span id="healthScoreValue">—</span><span class="score-max">/100</span>
+          </div>
+          <div class="health-score-label">
+            <div id="healthScoreTitle">AR HEALTH</div>
+            <div id="healthScoreSub" class="mono">Analyzing…</div>
+          </div>
+          <span id="sheetCaret" class="sheet-caret">▴</span>
+        </div>
       </div>
-      <div class="debug-body mono" id="debugBody">
 
-        <div class="debug-section">
-          <div class="debug-row"><span>WebXR</span><b id="dbg-webxr">—</b></div>
-          <div class="debug-row"><span>Hit Test</span><b id="dbg-hittest">—</b></div>
-          <div class="debug-row"><span>Anchors</span><b id="dbg-anchors">—</b></div>
-          <div class="debug-row"><span>Tracking State</span><b id="dbg-trackingstate">—</b></div>
-        </div>
+      <div class="sheet-body" id="sheetBody">
 
-        <div class="debug-section">
-          <div class="debug-row"><span>Stable Frame Count</span><b id="dbg-stableframes">0</b></div>
-          <div class="debug-row"><span>Tracking Confidence</span><b id="dbg-confidence">—</b></div>
-          <div class="debug-row"><span>FPS</span><b id="dbg-fps">0</b></div>
-          <div class="debug-row"><span>Render Time</span><b id="dbg-rendertime">0.0 ms</b></div>
-        </div>
+        <!-- Health reasons -->
+        <section class="diag-section">
+          <h3>Health Score Breakdown</h3>
+          <ul id="healthReasons" class="reason-list mono"></ul>
+        </section>
 
-        <div class="debug-section">
-          <div class="debug-row"><span>Current Mode</span><b id="dbg-currentmode">—</b></div>
-          <div class="debug-row"><span>Raw Hit Test</span><b id="dbg-rawhit">—</b></div>
-          <div class="debug-row"><span>Stabilized</span><b id="dbg-stabilized">—</b></div>
-          <div class="debug-row"><span>XR Anchor</span><b id="dbg-xranchor">—</b></div>
-        </div>
+        <!-- 1 & 2: Session & Camera -->
+        <section class="diag-section">
+          <h3>Session &amp; Camera</h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>WebXR Session</span><b id="d-session">—</b></div>
+            <div class="diag-reason" id="d-session-reason"></div>
+          </div>
+          <div class="diag-item">
+            <div class="diag-row"><span>Camera</span><b id="d-camera">—</b></div>
+            <div class="diag-reason" id="d-camera-reason"></div>
+          </div>
+        </section>
 
-        <div class="debug-section">
-          <div class="debug-row"><span>Position</span><b id="dbg-position">—</b></div>
-          <div class="debug-row"><span>Rotation</span><b id="dbg-rotation">—</b></div>
-        </div>
+        <!-- 3 & 4: Hit test & planes -->
+        <section class="diag-section">
+          <h3>Hit Test &amp; Plane Detection</h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>Hit Test</span><b id="d-hittest">—</b></div>
+            <div class="diag-reason" id="d-hittest-reason"></div>
+          </div>
+          <div class="diag-item">
+            <div class="diag-row"><span>Planes Tracked</span><b id="d-planes">—</b></div>
+            <div class="diag-reason" id="d-planes-reason"></div>
+          </div>
+        </section>
 
-        <div class="debug-section">
-          <div class="debug-row"><span>Browser</span><b id="dbg-browser">—</b></div>
-          <div class="debug-row"><span>Device</span><b id="dbg-device">—</b></div>
-        </div>
+        <!-- 5 & 6: Feature quality & stability -->
+        <section class="diag-section">
+          <h3>Feature Quality &amp; Stability</h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>Feature Point Quality</span><b id="d-quality">—</b></div>
+            <div class="meter"><div class="meter-fill" id="d-quality-bar"></div></div>
+          </div>
+          <div class="diag-item">
+            <div class="diag-row"><span>Stable Frames</span><b id="d-stableframes">—</b></div>
+            <div class="diag-row"><span>Stability Score</span><b id="d-stabilityscore">—</b></div>
+            <div class="diag-reason">Recent rejections:</div>
+            <ul id="d-rejectlog" class="reject-log mono"></ul>
+          </div>
+        </section>
+
+        <!-- 7 & 8: Motion & noise -->
+        <section class="diag-section">
+          <h3>Camera Motion &amp; Pose Noise</h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>Camera Motion</span><b id="d-motion">—</b></div>
+            <div class="diag-reason" id="d-motion-reason"></div>
+          </div>
+          <div class="diag-item">
+            <div class="diag-row"><span>Position Noise</span><b id="d-posnoise">—</b></div>
+            <div class="diag-row"><span>Rotation Noise</span><b id="d-rotnoise">—</b></div>
+          </div>
+        </section>
+
+        <!-- 9 & 10: Lighting & surface -->
+        <section class="diag-section">
+          <h3>Lighting</h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>Lighting Estimate</span><b id="d-lighting">—</b></div>
+            <div class="diag-reason" id="d-lighting-reason"></div>
+          </div>
+        </section>
+
+        <section class="diag-section" id="surfaceRecoSection">
+          <h3>Surface Recommendation</h3>
+          <ul id="d-surfacetips" class="reason-list mono"></ul>
+        </section>
+
+        <!-- 11: Device capability -->
+        <section class="diag-section">
+          <h3>Device Capability</h3>
+          <div class="diag-item" id="d-devicecaps"></div>
+        </section>
+
+        <!-- 12: Performance -->
+        <section class="diag-section">
+          <h3>Performance</h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>FPS</span><b id="d-fps">—</b></div>
+            <div class="diag-row"><span>CPU Frame Time</span><b id="d-cpuframe">—</b></div>
+            <div class="diag-row"><span>GPU Frame Time</span><b id="d-gpuframe">—</b></div>
+            <div class="diag-row"><span>Memory</span><b id="d-memory">—</b></div>
+            <div class="diag-row"><span>Triangle Count</span><b id="d-tris">—</b></div>
+            <div class="diag-row"><span>Draw Calls</span><b id="d-drawcalls">—</b></div>
+          </div>
+        </section>
+
+        <!-- 13: Timeline -->
+        <section class="diag-section">
+          <h3>Tracking Timeline</h3>
+          <ul id="d-timeline" class="timeline-log mono"></ul>
+        </section>
+
+        <!-- 14: Drift meter -->
+        <section class="diag-section" id="driftSection">
+          <h3>Drift Meter <span class="hint-inline">(after placement)</span></h3>
+          <div class="diag-item">
+            <div class="diag-row"><span>Position Drift</span><b id="d-posdrift">—</b></div>
+            <div class="diag-row"><span>Rotation Drift</span><b id="d-rotdrift">—</b></div>
+            <div class="diag-row"><span>Drift / Second</span><b id="d-driftrate">—</b></div>
+            <div class="diag-row"><span>Max Drift</span><b id="d-maxdrift">—</b></div>
+            <div class="diag-row"><span>Average Drift</span><b id="d-avgdrift">—</b></div>
+          </div>
+        </section>
 
       </div>
     </div>
