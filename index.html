@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>AR Stability Test — WebXR Tracking Diagnostic</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===================== LANDING SCREEN ===================== -->
+  <main id="landing" class="screen">
+    <div class="landing-inner">
+      <div class="eyebrow">WebXR Tracking Diagnostic</div>
+      <h1>AR Stability Test</h1>
+      <p class="lede">
+        Measure hit-test noise, stabilization quality, and anchor support
+        on this device — then compare the numbers against another phone.
+      </p>
+
+      <ul id="capabilityList" class="capability-list">
+        <li data-check="xr">
+          <span class="dot" data-dot="xr"></span>
+          <span class="cap-label">WebXR runtime</span>
+          <span class="cap-value" data-value="xr">Checking…</span>
+        </li>
+        <li data-check="ar">
+          <span class="dot" data-dot="ar"></span>
+          <span class="cap-label">Immersive AR session</span>
+          <span class="cap-value" data-value="ar">Checking…</span>
+        </li>
+        <li data-check="hitTest">
+          <span class="dot" data-dot="hitTest"></span>
+          <span class="cap-label">Hit test</span>
+          <span class="cap-value" data-value="hitTest">Determined on session start</span>
+        </li>
+        <li data-check="anchors">
+          <span class="dot" data-dot="anchors"></span>
+          <span class="cap-label">Anchors (optional)</span>
+          <span class="cap-value" data-value="anchors">Determined on session start</span>
+        </li>
+      </ul>
+
+      <button id="enterAR" class="primary-btn" disabled>
+        <span class="btn-glyph">＋</span>
+        <span>View in AR</span>
+      </button>
+
+      <p id="landingNote" class="landing-note"></p>
+
+      <details class="device-details">
+        <summary>Device &amp; browser</summary>
+        <div id="deviceInfo" class="device-info mono"></div>
+      </details>
+    </div>
+  </main>
+
+  <!-- ===================== AR DOM OVERLAY ===================== -->
+  <!-- This entire block becomes the WebXR dom-overlay root during the AR session. -->
+  <div id="arOverlay" class="ar-overlay hidden">
+
+    <!-- top status strip -->
+    <div class="status-strip">
+      <div class="state-pill" id="statePill" data-state="searching">
+        <span class="state-dot"></span>
+        <span id="stateLabel">SEARCHING</span>
+      </div>
+      <div class="mode-pill" id="modePill">HIT-TEST</div>
+    </div>
+
+    <!-- collapsible debug panel -->
+    <div id="debugPanel" class="debug-panel">
+      <div class="debug-header" id="debugToggle">
+        <span>DIAGNOSTICS</span>
+        <span id="debugCaret">▾</span>
+      </div>
+      <div class="debug-body mono" id="debugBody">
+
+        <div class="debug-section">
+          <div class="debug-row"><span>WebXR</span><b id="dbg-webxr">—</b></div>
+          <div class="debug-row"><span>Hit Test</span><b id="dbg-hittest">—</b></div>
+          <div class="debug-row"><span>Anchors</span><b id="dbg-anchors">—</b></div>
+          <div class="debug-row"><span>Tracking State</span><b id="dbg-trackingstate">—</b></div>
+        </div>
+
+        <div class="debug-section">
+          <div class="debug-row"><span>Stable Frame Count</span><b id="dbg-stableframes">0</b></div>
+          <div class="debug-row"><span>Tracking Confidence</span><b id="dbg-confidence">—</b></div>
+          <div class="debug-row"><span>FPS</span><b id="dbg-fps">0</b></div>
+          <div class="debug-row"><span>Render Time</span><b id="dbg-rendertime">0.0 ms</b></div>
+        </div>
+
+        <div class="debug-section">
+          <div class="debug-row"><span>Current Mode</span><b id="dbg-currentmode">—</b></div>
+          <div class="debug-row"><span>Raw Hit Test</span><b id="dbg-rawhit">—</b></div>
+          <div class="debug-row"><span>Stabilized</span><b id="dbg-stabilized">—</b></div>
+          <div class="debug-row"><span>XR Anchor</span><b id="dbg-xranchor">—</b></div>
+        </div>
+
+        <div class="debug-section">
+          <div class="debug-row"><span>Position</span><b id="dbg-position">—</b></div>
+          <div class="debug-row"><span>Rotation</span><b id="dbg-rotation">—</b></div>
+        </div>
+
+        <div class="debug-section">
+          <div class="debug-row"><span>Browser</span><b id="dbg-browser">—</b></div>
+          <div class="debug-row"><span>Device</span><b id="dbg-device">—</b></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- bottom controls -->
+    <div class="ar-controls">
+      <button id="resetBtn" class="ghost-btn">Reset</button>
+      <div class="hint" id="placeHint">Move phone to find a surface</div>
+      <button id="exitAR" class="ghost-btn">Exit</button>
+    </div>
+  </div>
+
+  <canvas id="glcanvas"></canvas>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
